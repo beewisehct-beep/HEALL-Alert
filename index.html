@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HEALL — แจ้งเตือน</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&family=Sora:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:    #0D1B2A;
+  --surf:  #111F30;
+  --surf2: #162639;
+  --surf3: #1C3047;
+  --line:  rgba(255,255,255,.07);
+
+  --teal:  #1D9E75; --teal2: #3ECFA0; --teal3: rgba(29,158,117,.12);
+  --red:   #EF4444; --red2:  #FCA5A5; --red3:  rgba(239,68,68,.12);
+  --amber: #F59E0B; --amb2:  #FCD34D; --amb3:  rgba(245,158,11,.12);
+  --blue:  #3B82F6; --blue2: #93C5FD; --blue3: rgba(59,130,246,.12);
+  --green: #22C55E; --grn2:  #86EFAC; --grn3:  rgba(34,197,94,.12);
+
+  --txt:   #F1F5F9;
+  --txt2:  #94A3B8;
+  --txt3:  #64748B;
+
+  --fth: 'Noto Sans Thai', sans-serif;
+  --fen: 'Sora', sans-serif;
+  --mono: 'DM Mono', monospace;
+  --r: 12px; --rsm: 7px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { font-family: var(--fth); background: var(--bg); color: var(--txt); font-size: 13px; display: flex; min-height: 100vh; }
+
+/* Noise texture overlay */
+body::before {
+  content: ''; position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 1000;
+}
+
+/* ── SIDEBAR ─────────────────────────────────── */
+.sb { width: 200px; background: var(--surf); border-right: 1px solid var(--line); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; flex-shrink: 0; z-index: 50; }
+.sb-logo { padding: 18px 16px 14px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 9px; }
+.sb-mark { width: 30px; height: 30px; background: linear-gradient(135deg, var(--teal), var(--teal2)); border-radius: 7px; display: flex; align-items: center; justify-content: center; font-family: var(--fen); font-weight: 800; font-size: 13px; color: #fff; flex-shrink: 0; }
+.sb-name { font-family: var(--fen); font-size: 15px; font-weight: 700; color: var(--txt); }
+.sb-sub { font-size: 8px; color: var(--txt3); letter-spacing: .8px; margin-top: 1px; }
+.sb-nav { padding: 8px 0; flex: 1; overflow-y: auto; }
+.sb-g { padding: 9px 13px 3px; font-size: 7.5px; font-weight: 700; color: var(--txt3); letter-spacing: 1px; text-transform: uppercase; }
+.sb-lk { display: flex; align-items: center; gap: 7px; padding: 7px 12px; margin: 1px 6px; border-radius: var(--rsm); color: var(--txt2); font-size: 12px; cursor: pointer; transition: all .12s; }
+.sb-lk:hover { background: rgba(255,255,255,.05); color: var(--txt); }
+.sb-lk.on { background: var(--teal3); color: var(--teal2); font-weight: 600; }
+.sb-lk.alert-on { background: var(--red3); color: var(--red2); font-weight: 600; }
+.sb-badge { margin-left: auto; background: var(--red); color: #fff; font-size: 9px; font-weight: 700; padding: 1px 6px; border-radius: 10px; min-width: 18px; text-align: center; font-family: var(--mono); }
+.sb-badge.amber { background: var(--amber); color: #000; }
+.sb-hosp { padding: 12px 14px; border-top: 1px solid var(--line); }
+.sb-hosp-inner { background: var(--surf2); border-radius: var(--rsm); padding: 9px 11px; display: flex; align-items: center; gap: 8px; }
+.sb-av { width: 26px; height: 26px; background: linear-gradient(135deg,#6366F1,#8B5CF6); border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #fff; font-weight: 700; flex-shrink: 0; }
+.sb-hn { font-size: 11px; font-weight: 600; color: var(--txt); line-height: 1.3; }
+.sb-hr { font-size: 9px; color: var(--txt3); }
+
+/* ── MAIN ─────────────────────────────────────── */
+.main { flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+
+.topbar { background: var(--surf); border-bottom: 1px solid var(--line); height: 52px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; position: sticky; top: 0; z-index: 40; }
+.tb-l { display: flex; align-items: center; gap: 10px; }
+.tb-title { font-family: var(--fen); font-size: 14px; font-weight: 700; color: var(--txt); }
+.tb-sub { font-size: 10px; color: var(--txt3); }
+.tb-r { display: flex; align-items: center; gap: 8px; }
+.btn { display: inline-flex; align-items: center; gap: 5px; padding: 6px 13px; border-radius: var(--rsm); font-size: 11.5px; font-weight: 600; cursor: pointer; border: none; font-family: var(--fth); transition: all .12s; }
+.btn-ghost { background: var(--surf2); color: var(--txt2); border: 1px solid var(--line); }
+.btn-ghost:hover { background: var(--surf3); color: var(--txt); }
+.btn-teal { background: var(--teal); color: #fff; }
+.btn-teal:hover { background: #16875f; }
+
+.body { flex: 1; padding: 22px; overflow-y: auto; }
+
+/* ── ALERT STATS ROW ─────────────────────────── */
+.stats { display: grid; grid-template-columns: repeat(5,1fr); gap: 10px; margin-bottom: 22px; }
+.stat-card { background: var(--surf); border-radius: var(--r); padding: 14px 16px; border: 1px solid var(--line); position: relative; overflow: hidden; transition: border-color .15s; cursor: pointer; }
+.stat-card:hover { border-color: var(--accent, var(--teal)); }
+.stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--accent, var(--teal)); }
+.stat-card .icon { font-size: 20px; margin-bottom: 8px; }
+.stat-card .val { font-family: var(--mono); font-size: 24px; font-weight: 700; color: var(--accent, var(--txt)); line-height: 1; }
+.stat-card .lbl { font-size: 10px; color: var(--txt3); margin-top: 4px; font-weight: 500; }
+.stat-card .trend { font-size: 9px; margin-top: 5px; font-family: var(--mono); }
+.stat-card .pulse { position: absolute; top: 14px; right: 14px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent, var(--teal)); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{box-shadow:0 0 0 0 var(--accent,var(--teal))} 50%{box-shadow:0 0 0 5px transparent} }
+
+/* ── FILTER BAR ──────────────────────────────── */
+.filter-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+.filter-btn { padding: 5px 12px; border-radius: 20px; font-size: 11px; font-weight: 600; cursor: pointer; border: 1.5px solid var(--line); background: transparent; color: var(--txt2); transition: all .12s; font-family: var(--fth); }
+.filter-btn:hover { border-color: var(--teal); color: var(--txt); }
+.filter-btn.on { border-color: var(--accent, var(--teal)); background: var(--acc-bg, var(--teal3)); color: var(--accent, var(--teal2)); }
+.filter-btn.red { --accent: var(--red); --acc-bg: var(--red3); }
+.filter-btn.amb { --accent: var(--amber); --acc-bg: var(--amb3); }
+.filter-btn.blue { --accent: var(--blue); --acc-bg: var(--blue3); }
+.filter-btn.green { --accent: var(--green); --acc-bg: var(--grn3); }
+.search-box { margin-left: auto; position: relative; }
+.search-box input { background: var(--surf2); border: 1px solid var(--line); border-radius: 20px; padding: 5px 12px 5px 30px; font-size: 11px; color: var(--txt); font-family: var(--fth); outline: none; width: 200px; transition: all .12s; }
+.search-box input:focus { border-color: var(--teal); background: var(--surf3); }
+.search-box::before { content: '🔍'; position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 11px; }
+
+/* ── ALERT CARDS ─────────────────────────────── */
+.alerts-grid { display: flex; flex-direction: column; gap: 8px; }
+
+.alert-card {
+  background: var(--surf); border-radius: var(--r);
+  border: 1px solid var(--line); border-left: 3px solid var(--ac, var(--teal));
+  padding: 16px 18px; cursor: pointer;
+  transition: all .15s; position: relative; overflow: hidden;
+  animation: slideIn .3s ease both;
+}
+.alert-card:hover { background: var(--surf2); border-color: var(--ac, var(--teal)); transform: translateX(2px); }
+.alert-card.critical { --ac: var(--red); }
+.alert-card.high    { --ac: var(--amber); }
+.alert-card.medium  { --ac: var(--blue); }
+.alert-card.low     { --ac: var(--green); }
+.alert-card.resolved { opacity: .45; }
+.alert-card.resolved .ac-title { text-decoration: line-through; }
+
+@keyframes slideIn { from{opacity:0;transform:translateX(-8px)} to{opacity:1;transform:none} }
+.alert-card:nth-child(2) { animation-delay:.04s }
+.alert-card:nth-child(3) { animation-delay:.08s }
+.alert-card:nth-child(4) { animation-delay:.12s }
+.alert-card:nth-child(5) { animation-delay:.16s }
+.alert-card:nth-child(6) { animation-delay:.20s }
+.alert-card:nth-child(7) { animation-delay:.24s }
+.alert-card:nth-child(8) { animation-delay:.28s }
+
+.ac-row1 { display: flex; align-items: flex-start; gap: 12px; }
+.ac-icon-wrap { width: 36px; height: 36px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; background: color-mix(in srgb, var(--ac, var(--teal)) 15%, transparent); }
+.ac-main { flex: 1; min-width: 0; }
+.ac-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.ac-title { font-size: 13px; font-weight: 700; color: var(--txt); }
+.ac-sev { font-size: 8.5px; font-weight: 700; padding: 2px 7px; border-radius: 9px; letter-spacing: .4px; text-transform: uppercase; }
+.sev-critical { background: var(--red3); color: var(--red2); border: 1px solid rgba(239,68,68,.3); }
+.sev-high     { background: var(--amb3); color: var(--amb2); border: 1px solid rgba(245,158,11,.3); }
+.sev-medium   { background: var(--blue3); color: var(--blue2); border: 1px solid rgba(59,130,246,.3); }
+.sev-low      { background: var(--grn3); color: var(--grn2); border: 1px solid rgba(34,197,94,.3); }
+.sev-resolved { background: rgba(255,255,255,.05); color: var(--txt3); border: 1px solid var(--line); }
+.ac-type-tag { font-size: 8.5px; font-weight: 600; padding: 2px 7px; border-radius: 9px; background: var(--surf3); color: var(--txt3); }
+.ac-desc { font-size: 11.5px; color: var(--txt2); line-height: 1.55; }
+
+.ac-row2 { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+
+/* Value indicator */
+.ac-metric {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--surf3); border-radius: var(--rsm);
+  padding: 7px 12px; border: 1px solid var(--line);
+}
+.ac-m-label { font-size: 9px; color: var(--txt3); font-weight: 600; letter-spacing: .3px; margin-bottom: 2px; }
+.ac-m-val { font-family: var(--mono); font-size: 14px; font-weight: 700; }
+.ac-m-val.danger { color: var(--red); }
+.ac-m-val.warn { color: var(--amber); }
+.ac-m-val.ok { color: var(--green); }
+.ac-m-val.info { color: var(--blue); }
+.ac-m-unit { font-size: 9px; color: var(--txt3); margin-top: 1px; }
+.ac-arrow { font-size: 16px; }
+
+/* Mini chart bar */
+.ac-bar-wrap { display: flex; align-items: flex-end; gap: 2px; height: 28px; }
+.ac-bar { width: 7px; border-radius: 2px 2px 0 0; background: var(--surf3); transition: height .3s; }
+.ac-bar.hi { background: var(--ac, var(--teal)); }
+
+/* Meta info */
+.ac-meta { margin-left: auto; text-align: right; flex-shrink: 0; }
+.ac-time { font-size: 10px; color: var(--txt3); font-family: var(--mono); }
+.ac-dept { font-size: 10px; color: var(--teal2); margin-top: 2px; font-weight: 600; }
+
+/* Actions */
+.ac-actions { display: flex; gap: 6px; margin-top: 10px; }
+.ac-btn { padding: 5px 11px; border-radius: var(--rsm); font-size: 10.5px; font-weight: 600; cursor: pointer; border: 1px solid; transition: all .1s; font-family: var(--fth); }
+.ac-btn-primary { background: var(--teal3); border-color: rgba(29,158,117,.3); color: var(--teal2); }
+.ac-btn-primary:hover { background: var(--teal); color: #fff; }
+.ac-btn-ghost { background: transparent; border-color: var(--line); color: var(--txt3); }
+.ac-btn-ghost:hover { background: var(--surf3); color: var(--txt); }
+.ac-btn-resolve { background: var(--grn3); border-color: rgba(34,197,94,.3); color: var(--grn2); }
+.ac-btn-resolve:hover { background: var(--green); color: #fff; }
+.ac-expanded { display: none; border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
+.ac-expanded.open { display: block; }
+
+/* Threshold rule display */
+.threshold-box {
+  background: var(--surf3); border-radius: var(--rsm); padding: 10px 14px;
+  border: 1px solid var(--line); margin-bottom: 10px;
+  font-size: 11px;
+}
+.thr-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.thr-row:last-child { margin-bottom: 0; }
+.thr-label { font-size: 9.5px; color: var(--txt3); font-weight: 600; width: 100px; flex-shrink: 0; }
+.thr-bar-bg { flex: 1; height: 6px; background: var(--surf); border-radius: 3px; overflow: hidden; position: relative; }
+.thr-bar-fill { height: 100%; border-radius: 3px; }
+.thr-val { font-family: var(--mono); font-size: 10px; color: var(--txt2); width: 80px; text-align: right; }
+
+/* Timeline */
+.timeline { display: flex; flex-direction: column; gap: 8px; }
+.tl-item { display: flex; gap: 10px; align-items: flex-start; }
+.tl-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--txt3); margin-top: 4px; flex-shrink: 0; }
+.tl-dot.red { background: var(--red); }
+.tl-dot.amb { background: var(--amber); }
+.tl-dot.grn { background: var(--green); }
+.tl-content { flex: 1; }
+.tl-action { font-size: 11px; font-weight: 600; color: var(--txt); }
+.tl-time { font-size: 9.5px; color: var(--txt3); font-family: var(--mono); margin-top: 1px; }
+
+/* ── RULE SETTINGS PANEL ─────────────────────── */
+.settings-panel {
+  background: var(--surf); border-radius: var(--r); border: 1px solid var(--line);
+  padding: 18px; margin-top: 22px;
+}
+.sp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.sp-title { font-family: var(--fen); font-size: 13px; font-weight: 700; color: var(--txt); }
+.sp-sub { font-size: 10px; color: var(--txt3); margin-top: 2px; }
+.rules-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+.rule-card { background: var(--surf2); border-radius: var(--rsm); padding: 12px 14px; border: 1px solid var(--line); }
+.rule-metric { font-size: 11px; font-weight: 700; color: var(--txt); margin-bottom: 8px; }
+.rule-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.rule-label { font-size: 9.5px; color: var(--txt3); }
+.rule-input { width: 80px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 3px 7px; font-size: 11px; color: var(--txt); font-family: var(--mono); outline: none; text-align: right; }
+.rule-input:focus { border-color: var(--teal); }
+.rule-toggle { display: flex; align-items: center; gap: 6px; }
+.toggle { width: 32px; height: 18px; background: var(--surf3); border-radius: 9px; position: relative; cursor: pointer; transition: background .2s; flex-shrink: 0; border: 1px solid var(--line); }
+.toggle.on { background: var(--teal); border-color: var(--teal); }
+.toggle::after { content: ''; position: absolute; width: 12px; height: 12px; border-radius: 50%; background: #fff; top: 2px; left: 2px; transition: left .2s; }
+.toggle.on::after { left: 16px; }
+
+/* Empty state */
+.empty { text-align: center; padding: 60px 20px; color: var(--txt3); }
+.empty-icon { font-size: 40px; margin-bottom: 12px; }
+.empty h3 { font-size: 15px; font-weight: 700; color: var(--txt2); margin-bottom: 6px; }
+
+/* Toast notification */
+.toast-container { position: fixed; top: 68px; right: 20px; z-index: 999; display: flex; flex-direction: column; gap: 8px; }
+.toast-item { background: var(--surf2); border: 1px solid var(--line); border-left: 3px solid var(--tc, var(--teal)); border-radius: var(--rsm); padding: 11px 14px; min-width: 280px; display: flex; align-items: flex-start; gap: 9px; animation: toastIn .3s ease; box-shadow: 0 8px 32px rgba(0,0,0,.4); }
+.toast-item.red { --tc: var(--red); }
+.toast-item.amb { --tc: var(--amber); }
+@keyframes toastIn { from{opacity:0;transform:translateX(20px)} to{opacity:1;transform:none} }
+.toast-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+.toast-title { font-size: 12px; font-weight: 700; color: var(--txt); }
+.toast-msg { font-size: 10.5px; color: var(--txt2); margin-top: 2px; line-height: 1.4; }
+.toast-close { margin-left: auto; font-size: 14px; color: var(--txt3); cursor: pointer; flex-shrink: 0; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--surf3); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sb">
+  <div class="sb-logo">
+    <div class="sb-mark">H</div>
+    <div><div class="sb-name">HEALL</div><div class="sb-sub">HEALTHCARE ESG</div></div>
+  </div>
+  <nav class="sb-nav">
+    <div class="sb-g">OVERVIEW</div>
+    <div class="sb-lk">🏠 หน้าแรก</div>
+    <div class="sb-lk">📊 แดชบอร์ด</div>
+    <div class="sb-lk">📝 บันทึกข้อมูล</div>
+    <div class="sb-g">MONITORING</div>
+    <div class="sb-lk alert-on">🔔 แจ้งเตือน <span class="sb-badge">7</span></div>
+    <div class="sb-lk">📋 รายงาน</div>
+    <div class="sb-lk">⚡ พลังงาน</div>
+    <div class="sb-lk">💧 น้ำ</div>
+    <div class="sb-lk">♻️ ขยะ</div>
+    <div class="sb-lk">🌡️ GHG</div>
+    <div class="sb-g">SETTINGS</div>
+    <div class="sb-lk">⚙️ ตั้งค่า Alert <span class="sb-badge amber">!</span></div>
+    <div class="sb-lk">👥 ผู้ใช้งาน</div>
+  </nav>
+  <div class="sb-hosp">
+    <div class="sb-hosp-inner">
+      <div class="sb-av">SJ</div>
+      <div><div class="sb-hn">Siriraj Hospital</div><div class="sb-hr">Admin · Phase 0</div></div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="tb-l">
+      <div>
+        <div class="tb-title">🔔 ศูนย์แจ้งเตือน</div>
+        <div class="tb-sub">อัปเดตล่าสุด: วันนี้ 10:42 · ตรวจพบ anomaly 7 รายการที่ต้องดำเนินการ</div>
+      </div>
+    </div>
+    <div class="tb-r">
+      <button class="btn btn-ghost" onclick="markAllRead()">✓ อ่านทั้งหมด</button>
+      <button class="btn btn-ghost" onclick="showRules()">⚙️ ตั้งค่า Rule</button>
+      <button class="btn btn-teal" onclick="runCheck()">🔄 Run Check ตอนนี้</button>
+    </div>
+  </div>
+
+  <div class="body">
+
+    <!-- STAT CARDS -->
+    <div class="stats">
+      <div class="stat-card" style="--accent:var(--red)" onclick="filter('critical')">
+        <div class="pulse"></div>
+        <div class="icon">🚨</div>
+        <div class="val">2</div>
+        <div class="lbl">Critical — ต้องแก้ด่วน</div>
+        <div class="trend" style="color:var(--red)">↑ +1 จากเมื่อวาน</div>
+      </div>
+      <div class="stat-card" style="--accent:var(--amber)" onclick="filter('high')">
+        <div class="icon">⚠️</div>
+        <div class="val">3</div>
+        <div class="lbl">High — ควรแก้ภายใน 24h</div>
+        <div class="trend" style="color:var(--amber)">→ เท่าเดิม</div>
+      </div>
+      <div class="stat-card" style="--accent:var(--blue)" onclick="filter('medium')">
+        <div class="icon">ℹ️</div>
+        <div class="val">2</div>
+        <div class="lbl">Medium — ติดตาม</div>
+        <div class="trend" style="color:var(--blue)">↓ -1 จากเมื่อวาน</div>
+      </div>
+      <div class="stat-card" style="--accent:var(--green)" onclick="filter('resolved')">
+        <div class="icon">✅</div>
+        <div class="val">12</div>
+        <div class="lbl">แก้ไขแล้ว (30 วัน)</div>
+        <div class="trend" style="color:var(--green)">↑ +3 สัปดาห์นี้</div>
+      </div>
+      <div class="stat-card" style="--accent:var(--teal)" onclick="showRules()">
+        <div class="icon">🎯</div>
+        <div class="val">18</div>
+        <div class="lbl">Alert Rules ที่ active</div>
+        <div class="trend" style="color:var(--teal)">Coverage: 6 metrics</div>
+      </div>
+    </div>
+
+    <!-- FILTER BAR -->
+    <div class="filter-bar">
+      <button class="filter-btn on" onclick="filter('all',this)">ทั้งหมด (7)</button>
+      <button class="filter-btn red" onclick="filter('critical',this)">🚨 Critical (2)</button>
+      <button class="filter-btn amb" onclick="filter('high',this)">⚠️ High (3)</button>
+      <button class="filter-btn blue" onclick="filter('medium',this)">ℹ️ Medium (2)</button>
+      <button class="filter-btn" onclick="filter('energy',this)">⚡ พลังงาน</button>
+      <button class="filter-btn" onclick="filter('water',this)">💧 น้ำ</button>
+      <button class="filter-btn" onclick="filter('ghg',this)">🌡️ GHG</button>
+      <button class="filter-btn" onclick="filter('waste',this)">♻️ ขยะ</button>
+      <button class="filter-btn green" onclick="filter('resolved',this)">✅ แก้แล้ว</button>
+      <div class="search-box"><input placeholder="ค้นหา alert..." id="search-input" oninput="searchAlerts(this.value)"></div>
+    </div>
+
+    <!-- ALERT CARDS -->
+    <div class="alerts-grid" id="alerts-container">
+
+      <!-- ALERT 1: Critical — GHG spike -->
+      <div class="alert-card critical" data-sev="critical" data-type="ghg">
+        <div class="ac-row1">
+          <div class="ac-icon-wrap">🌡️</div>
+          <div class="ac-main">
+            <div class="ac-head">
+              <span class="ac-title">GHG Scope 1 สูงเกินเกณฑ์ผิดปกติ +312%</span>
+              <span class="ac-sev sev-critical">Critical</span>
+              <span class="ac-type-tag">🌡️ GHG · Scope 1</span>
+            </div>
+            <div class="ac-desc">ปริมาณการปล่อย GHG Scope 1 เดือนมีนาคมสูงกว่าค่าเฉลี่ย 3 เดือนก่อนหน้าถึง 312% โดยพบว่า Diesel consumption พุ่งขึ้นจาก 2,100L → 8,650L — อาจเกิดจากการรั่วไหลหรือข้อมูลผิดพลาด</div>
+          </div>
+        </div>
+        <div class="ac-row2">
+          <div class="ac-metric">
+            <div>
+              <div class="ac-m-label">ค่าที่วัดได้</div>
+              <div class="ac-m-val danger">8,650</div>
+              <div class="ac-m-unit">ลิตร / เดือน</div>
+            </div>
+            <div class="ac-arrow" style="color:var(--red)">→</div>
+            <div>
+              <div class="ac-m-label">เกณฑ์ปกติ</div>
+              <div class="ac-m-val ok">≤ 2,500</div>
+              <div class="ac-m-unit">ลิตร / เดือน</div>
+            </div>
+          </div>
+          <div class="ac-bar-wrap">
+            <div class="ac-bar" style="height:30%"></div>
+            <div class="ac-bar" style="height:28%"></div>
+            <div class="ac-bar" style="height:32%"></div>
+            <div class="ac-bar hi" style="height:100%"></div>
+          </div>
+          <div class="ac-meta">
+            <div class="ac-time">วันนี้ 09:15</div>
+            <div class="ac-dept">แผนก: Operations</div>
+          </div>
+        </div>
+        <div class="ac-actions">
+          <button class="ac-btn ac-btn-primary" onclick="expand(this)">📋 ดูรายละเอียด</button>
+          <button class="ac-btn ac-btn-ghost" onclick="assign(this)">👤 มอบหมาย</button>
+          <button class="ac-btn ac-btn-resolve" onclick="resolve(this)">✓ แก้ไขแล้ว</button>
+        </div>
+        <div class="ac-expanded">
+          <div class="threshold-box">
+            <div style="font-size:10px;font-weight:700;color:var(--txt2);margin-bottom:8px">📊 Threshold Rules ที่ trigger</div>
+            <div class="thr-row">
+              <span class="thr-label">Diesel (ลิตร/เดือน)</span>
+              <div class="thr-bar-bg">
+                <div class="thr-bar-fill" style="width:100%;background:var(--red)"></div>
+              </div>
+              <span class="thr-val" style="color:var(--red)">8,650 / 2,500</span>
+            </div>
+            <div class="thr-row">
+              <span class="thr-label">GHG Scope 1 (tCO₂e)</span>
+              <div class="thr-bar-bg">
+                <div class="thr-bar-fill" style="width:100%;background:var(--red)"></div>
+              </div>
+              <span class="thr-val" style="color:var(--red)">23.2 / 6.7</span>
+            </div>
+          </div>
+          <div class="timeline">
+            <div class="tl-item"><div class="tl-dot red"></div><div class="tl-content"><div class="tl-action">🚨 Alert triggered — ระบบตรวจพบ anomaly</div><div class="tl-time">วันนี้ 09:15</div></div></div>
+            <div class="tl-item"><div class="tl-dot amb"></div><div class="tl-content"><div class="tl-action">📧 ส่ง email แจ้ง: pie@heall.th, kiki@heall.th</div><div class="tl-time">วันนี้ 09:16</div></div></div>
+            <div class="tl-item"><div class="tl-dot"></div><div class="tl-content"><div class="tl-action">⏳ รอการตรวจสอบจากทีม Operations</div><div class="tl-time">ยังไม่ดำเนินการ</div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ALERT 2: Critical — Data gap -->
+      <div class="alert-card critical" data-sev="critical" data-type="energy">
+        <div class="ac-row1">
+          <div class="ac-icon-wrap">⚡</div>
+          <div class="ac-main">
+            <div class="ac-head">
+              <span class="ac-title">ข้อมูลพลังงานขาดหาย 23 วันติดต่อกัน</span>
+              <span class="ac-sev sev-critical">Critical</span>
+              <span class="ac-type-tag">⚡ พลังงาน · Data Gap</span>
+            </div>
+            <div class="ac-desc">ไม่มีการบันทึกข้อมูลการใช้ไฟฟ้าของแผนก ICU และ Radiology ตั้งแต่วันที่ 1–23 พ.ค. 2568 — ส่งผลให้ ESG report ไม่สมบูรณ์และ GHG Scope 2 calculation ผิดพลาด</div>
+          </div>
+        </div>
+        <div class="ac-row2">
+          <div class="ac-metric">
+            <div>
+              <div class="ac-m-label">วันที่ขาดหาย</div>
+              <div class="ac-m-val danger">23</div>
+              <div class="ac-m-unit">วัน (1–23 พ.ค.)</div>
+            </div>
+            <div class="ac-arrow" style="color:var(--red)">→</div>
+            <div>
+              <div class="ac-m-label">เกณฑ์ max gap</div>
+              <div class="ac-m-val ok">≤ 3</div>
+              <div class="ac-m-unit">วัน</div>
+            </div>
+          </div>
+          <div class="ac-metric">
+            <div>
+              <div class="ac-m-label">Coverage</div>
+              <div class="ac-m-val danger">24%</div>
+              <div class="ac-m-unit">ของเดือนนี้</div>
+            </div>
+          </div>
+          <div class="ac-meta">
+            <div class="ac-time">เมื่อวาน 18:00</div>
+            <div class="ac-dept">ICU · Radiology</div>
+          </div>
+        </div>
+        <div class="ac-actions">
+          <button class="ac-btn ac-btn-primary" onclick="expand(this)">📋 ดูรายละเอียด</button>
+          <button class="ac-btn ac-btn-ghost">📥 กรอกข้อมูลย้อนหลัง</button>
+          <button class="ac-btn ac-btn-resolve" onclick="resolve(this)">✓ แก้ไขแล้ว</button>
+        </div>
+        <div class="ac-expanded">
+          <div class="threshold-box">
+            <div style="font-size:10px;font-weight:700;color:var(--txt2);margin-bottom:8px">📊 Data Coverage ของเดือนนี้</div>
+            <div class="thr-row"><span class="thr-label">ICU</span><div class="thr-bar-bg"><div class="thr-bar-fill" style="width:24%;background:var(--red)"></div></div><span class="thr-val" style="color:var(--red)">24%</span></div>
+            <div class="thr-row"><span class="thr-label">Radiology</span><div class="thr-bar-bg"><div class="thr-bar-fill" style="width:24%;background:var(--red)"></div></div><span class="thr-val" style="color:var(--red)">24%</span></div>
+            <div class="thr-row"><span class="thr-label">Operations</span><div class="thr-bar-bg"><div class="thr-bar-fill" style="width:100%;background:var(--green)"></div></div><span class="thr-val" style="color:var(--green)">100%</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ALERT 3: High — Water spike -->
+      <div class="alert-card high" data-sev="high" data-type="water">
+        <div class="ac-row1">
+          <div class="ac-icon-wrap">💧</div>
+          <div class="ac-main">
+            <div class="ac-head">
+              <span class="ac-title">การใช้น้ำสูงกว่า benchmark เฉลี่ย +45%</span>
+              <span class="ac-sev sev-high">High</span>
+              <span class="ac-type-tag">💧 น้ำ · Benchmark</span>
+            </div>
+            <div class="ac-desc">ปริมาณการใช้น้ำรวมเดือน เม.ย.–พ.ค. สูงกว่า hospital benchmark ของ SET healthcare sector ถึง 45% — อาจมีท่อรั่วหรือการใช้น้ำที่ไม่มีประสิทธิภาพในแผนกครัวและ Laundry</div>
+          </div>
+        </div>
+        <div class="ac-row2">
+          <div class="ac-metric">
+            <div><div class="ac-m-label">ปัจจุบัน</div><div class="ac-m-val warn">107.08</div><div class="ac-m-unit">m³ / พนักงาน / ปี</div></div>
+            <div class="ac-arrow" style="color:var(--amber)">→</div>
+            <div><div class="ac-m-label">Benchmark</div><div class="ac-m-val ok">≤ 74</div><div class="ac-m-unit">m³ / พนักงาน / ปี</div></div>
+          </div>
+          <div class="ac-bar-wrap">
+            <div class="ac-bar" style="height:50%"></div>
+            <div class="ac-bar" style="height:55%"></div>
+            <div class="ac-bar" style="height:60%"></div>
+            <div class="ac-bar hi" style="height:85%"></div>
+          </div>
+          <div class="ac-meta"><div class="ac-time">2 วันที่แล้ว</div><div class="ac-dept">แผนก: Kitchen · Laundry</div></div>
+        </div>
+        <div class="ac-actions">
+          <button class="ac-btn ac-btn-primary" onclick="expand(this)">📋 ดูรายละเอียด</button>
+          <button class="ac-btn ac-btn-ghost">📊 เปรียบเทียบ Trend</button>
+          <button class="ac-btn ac-btn-resolve" onclick="resolve(this)">✓ แก้ไขแล้ว</button>
+        </div>
+        <div class="ac-expanded">
+          <div class="threshold-box">
+            <div style="font-size:10px;font-weight:700;color:var(--txt2);margin-bottom:8px">📊 Benchmark Comparison</div>
+            <div class="thr-row"><span class="thr-label">Siriraj (เรา)</span><div class="thr-bar-bg"><div class="thr-bar-fill" style="width:90%;background:var(--amber)"></div></div><span class="thr-val" style="color:var(--amber)">107 m³/คน</span></div>
+            <div class="thr-row"><span class="thr-label">Benchmark (SET)</span><div class="thr-bar-bg"><div class="thr-bar-fill" style="width:62%;background:var(--green)"></div></div><span class="thr-val" style="color:var(--green)">74 m³/คน</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ALERT 4: High — Waste target miss -->
+      <div class="alert-card high" data-sev="high" data-type="waste">
+        <div class="ac-row1">
+          <div class="ac-icon-wrap">♻️</div>
+          <div class="ac-main">
+            <div class="ac-head">
+              <span class="ac-title">% Reuse/Recycle ต่ำกว่าเป้าหมาย SET</span>
+              <span class="ac-sev sev-high">High</span>
+              <span class="ac-type-tag">♻️ ขยะ · Target Miss</span>
+            </div>
+            <div class="ac-desc">สัดส่วนขยะ Non-Hazardous ที่นำกลับมาใช้ประโยชน์ (Reuse+Recycle) อยู่ที่ 12.3% ต่ำกว่าเป้าหมาย SET 30% — จำเป็นต้องเร่งโครงการ Waste Separation ก่อนสิ้นไตรมาส</div>
+          </div>
+        </div>
+        <div class="ac-row2">
+          <div class="ac-metric">
+            <div><div class="ac-m-label">ทำได้จริง</div><div class="ac-m-val warn">12.3%</div><div class="ac-m-unit">Reuse+Recycle</div></div>
+            <div class="ac-arrow" style="color:var(--amber)">→</div>
+            <div><div class="ac-m-label">เป้าหมาย SET</div><div class="ac-m-val ok">≥ 30%</div><div class="ac-m-unit">ภายใน 2573</div></div>
+          </div>
+          <div class="ac-meta"><div class="ac-time">3 วันที่แล้ว</div><div class="ac-dept">แผนก: Facilities</div></div>
+        </div>
+        <div class="ac-actions">
+          <button class="ac-btn ac-btn-primary" onclick="expand(this)">📋 ดูรายละเอียด</button>
+          <button class="ac-btn ac-btn-ghost">🗓 วางแผน Action</button>
+          <button class="ac-btn ac-btn-resolve" onclick="resolve(this)">✓ แก้ไขแล้ว</button>
+        </div>
+        <div class="ac-expanded">
+          <div class="threshold-box">
+            <div style="font-size:10px;font-weight:700;color:var(--txt2);margin-bottom:8px">📊 Progress to Target</div>
+            <div class="thr-row"><span class="thr-label">ปัจจุบัน</span><div class="thr-bar-bg"><div class="thr-bar-fill" style="width:12.3%;background:var(--amber)"></div></div><span class="thr-val" style="color:var(--amber)">12.3%</span></div>
+            <div class="thr-row"><span class="thr-label">Target 2573</span><div class="thr-bar-bg"><div class="thr-bar-fill" style="width:30%;background:var(--teal)"></div></div><span class="thr-val" style="color:var(--teal)">30%</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ALERT 5: High — Inconsistent data -->
+      <div class="alert-card high" data-sev="high" data-type="ghg">
+        <div class="ac-row1">
+          <div class="ac-icon-wrap">⚠️</div>
+          <div class="ac-main">
+            <div class="ac-head">
+              <span class="ac-title">ตัวเลข GHG Scope 2 ไม่สอดคล้องกับ kWh ที่บันทึก</span>
+              <span class="ac-sev sev-high">High</span>
+              <span class="ac-type-tag">🌡️ GHG · Data Quality</span>
+            </div>
+            <div class="ac-desc">คำนวณ GHG Scope 2 จาก kWh × TGO factor (0.4999) ได้ 157,890 tCO₂e แต่ค่าที่บันทึกในระบบเป็น 203,450 tCO₂e ต่างกัน 28.8% — ตรวจสอบ emission factor ที่ใช้</div>
+          </div>
+        </div>
+        <div class="ac-row2">
+          <div class="ac-metric">
+            <div><div class="ac-m-label">ค่าในระบบ</div><div class="ac-m-val warn">203,450</div><div class="ac-m-unit">tCO₂e</div></div>
+            <div class="ac-arrow" style="color:var(--amber)">≠</div>
+            <div><div class="ac-m-label">คำนวณได้</div><div class="ac-m-val info">157,890</div><div class="ac-m-unit">tCO₂e</div></div>
+          </div>
+          <div class="ac-metric">
+            <div><div class="ac-m-label">ความต่าง</div><div class="ac-m-val warn">28.8%</div><div class="ac-m-unit">deviation</div></div>
+          </div>
+          <div class="ac-meta"><div class="ac-time">4 วันที่แล้ว</div><div class="ac-dept">ทุกแผนก</div></div>
+        </div>
+        <div class="ac-actions">
+          <button class="ac-btn ac-btn-primary" onclick="expand(this)">📋 ดูรายละเอียด</button>
+          <button class="ac-btn ac-btn-ghost">🔧 แก้ไข Emission Factor</button>
+          <button class="ac-btn ac-btn-resolve" onclick="resolve(this)">✓ แก้ไขแล้ว</button>
+        </div>
+        <div class="ac-expanded">
+          <div class="threshold-box">
+            <div style="font-size:10px;font-weight:700;color:var(--txt2);margin-bottom:8px">🔍 Calculation Check</div>
+            <div style="font-size:11px;color:var(--txt2);line-height:1.7">
+              <div>kWh recorded: <span style="font-family:var(--mono);color:var(--teal2)">315,963,100 kWh</span></div>
+              <div>TGO Factor (2024): <span style="font-family:var(--mono);color:var(--teal2)">0.4999 kgCO₂e/kWh</span></div>
+              <div>Expected: <span style="font-family:var(--mono);color:var(--green)">157,890 tCO₂e</span></div>
+              <div>In system: <span style="font-family:var(--mono);color:var(--amber)">203,450 tCO₂e</span></div>
+              <div style="margin-top:6px;color:var(--red2)">⚠️ Factor ที่ใช้ดูเหมือนเป็นเวอร์ชันเก่า (2022: 0.6417)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ALERT 6: Medium -->
+      <div class="alert-card medium" data-sev="medium" data-type="energy">
+        <div class="ac-row1">
+          <div class="ac-icon-wrap">🔋</div>
+          <div class="ac-main">
+            <div class="ac-head">
+              <span class="ac-title">สัดส่วนพลังงานทดแทนต่ำกว่าเป้าหมาย Roadmap</span>
+              <span class="ac-sev sev-medium">Medium</span>
+              <span class="ac-type-tag">⚡ พลังงาน · Target</span>
+            </div>
+            <div class="ac-desc">พลังงาน Solar Rooftop ปีนี้คิดเป็น 7.1% ของพลังงานรวม ต่ำกว่าเป้าหมาย Roadmap 2568 ที่ตั้งไว้ที่ 10% — Solar installation phase 2 ล่าช้า</div>
+          </div>
+        </div>
+        <div class="ac-row2">
+          <div class="ac-metric">
+            <div><div class="ac-m-label">Renewable %</div><div class="ac-m-val info">7.1%</div><div class="ac-m-unit">ของพลังงานรวม</div></div>
+            <div class="ac-arrow" style="color:var(--blue)">→</div>
+            <div><div class="ac-m-label">Target 2568</div><div class="ac-m-val ok">10%</div><div class="ac-m-unit">Roadmap</div></div>
+          </div>
+          <div class="ac-meta"><div class="ac-time">1 สัปดาห์ที่แล้ว</div><div class="ac-dept">Facilities Mgmt</div></div>
+        </div>
+        <div class="ac-actions">
+          <button class="ac-btn ac-btn-primary" onclick="expand(this)">📋 ดูรายละเอียด</button>
+          <button class="ac-btn ac-btn-ghost">📊 Solar Dashboard</button>
+          <button class="ac-btn ac-btn-resolve" onclick="resolve(this)">✓ รับทราบ</button>
+        </div>
+        <div class="ac-expanded"><div style="font-size:11px;color:var(--txt2)">Solar phase 2 installation (8 สาขา) ล่าช้าจากกำหนด 2 เดือน กำลังประสาน Facilities team เพื่อเร่งติดตั้ง</div></div>
+      </div>
+
+      <!-- ALERT 7: Medium — Missing certification -->
+      <div class="alert-card medium" data-sev="medium" data-type="ghg">
+        <div class="ac-row1">
+          <div class="ac-icon-wrap">📋</div>
+          <div class="ac-main">
+            <div class="ac-head">
+              <span class="ac-title">CFO Certification จาก TGO ใกล้หมดอายุ</span>
+              <span class="ac-sev sev-medium">Medium</span>
+              <span class="ac-type-tag">📋 Compliance · Certification</span>
+            </div>
+            <div class="ac-desc">Carbon Footprint for Organization (CFO) certification จาก TGO จะหมดอายุใน 28 วัน — ต้องยื่นต่ออายุก่อน 25 มิ.ย. 2568 เพื่อรักษา FTSE ESG credibility</div>
+          </div>
+        </div>
+        <div class="ac-row2">
+          <div class="ac-metric">
+            <div><div class="ac-m-label">วันหมดอายุ</div><div class="ac-m-val warn">25 มิ.ย. 68</div><div class="ac-m-unit">เหลือ 28 วัน</div></div>
+          </div>
+          <div class="ac-metric">
+            <div><div class="ac-m-label">ผลต่อ FTSE Score</div><div class="ac-m-val info">-5–10%</div><div class="ac-m-unit">ถ้า expire</div></div>
+          </div>
+          <div class="ac-meta"><div class="ac-time">เมื่อวาน</div><div class="ac-dept">Compliance Team</div></div>
+        </div>
+        <div class="ac-actions">
+          <button class="ac-btn ac-btn-primary" onclick="expand(this)">📋 ดูรายละเอียด</button>
+          <button class="ac-btn ac-btn-ghost">🔗 TGO Portal</button>
+          <button class="ac-btn ac-btn-resolve" onclick="resolve(this)">✓ กำลังดำเนินการ</button>
+        </div>
+        <div class="ac-expanded"><div style="font-size:11px;color:var(--txt2)">ขั้นตอน: รวบรวมข้อมูล GHG → ยื่น TGO verification → ได้ใบรับรองใหม่ภายใน 14-21 วัน ทำการนัดผู้ทวนสอบ ทูฟนอร์ด</div></div>
+      </div>
+
+      <!-- RESOLVED ALERT (example) -->
+      <div class="alert-card low resolved" data-sev="resolved" style="display:none">
+        <div class="ac-row1">
+          <div class="ac-icon-wrap">✅</div>
+          <div class="ac-main">
+            <div class="ac-head">
+              <span class="ac-title">Unit dropdown ใช้ free-text — ข้อมูลผิดพลาด</span>
+              <span class="ac-sev sev-resolved">แก้ไขแล้ว</span>
+              <span class="ac-type-tag">🔧 Platform · UX</span>
+            </div>
+            <div class="ac-desc">พบว่าผู้ใช้พิมพ์หน่วยผิด (เช่น "kgco2e") ทำให้ calculation ผิดพลาด — แก้ไขแล้ว: เปลี่ยนเป็น dropdown เมื่อ 19 พ.ค.</div>
+          </div>
+        </div>
+        <div class="ac-row2">
+          <div class="ac-meta"><div class="ac-time">แก้ไขเมื่อ 19 พ.ค.</div><div class="ac-dept">Resolved by: Pie (CTO)</div></div>
+        </div>
+      </div>
+
+    </div><!-- alerts-container -->
+
+    <!-- ALERT RULES SETTINGS (hidden by default) -->
+    <div class="settings-panel" id="rules-panel" style="display:none">
+      <div class="sp-head">
+        <div>
+          <div class="sp-title">⚙️ ตั้งค่า Alert Rules</div>
+          <div class="sp-sub">กำหนดเกณฑ์ที่จะ trigger การแจ้งเตือนอัตโนมัติ · อ้างอิงมาตรฐาน SET / FTSE / GHG Protocol</div>
+        </div>
+        <button class="btn btn-teal" onclick="saveRules()">💾 บันทึก Rules</button>
+      </div>
+      <div class="rules-grid">
+        <div class="rule-card">
+          <div class="rule-metric">⚡ พลังงานไฟฟ้า</div>
+          <div class="rule-row"><span class="rule-label">🚨 Critical threshold</span><div style="display:flex;align-items:center;gap:4px"><input class="rule-input" value="+50%"><span style="font-size:10px;color:var(--txt3)">vs avg</span></div></div>
+          <div class="rule-row"><span class="rule-label">⚠️ High threshold</span><div style="display:flex;align-items:center;gap:4px"><input class="rule-input" value="+25%"><span style="font-size:10px;color:var(--txt3)">vs avg</span></div></div>
+          <div class="rule-row"><span class="rule-label">📭 Data gap (วัน)</span><input class="rule-input" value="3"></div>
+          <div class="rule-row"><span class="rule-label">Enable alert</span><div class="rule-toggle"><div class="toggle on" onclick="toggleSwitch(this)"></div><span style="font-size:10px;color:var(--txt2)">เปิด</span></div></div>
+        </div>
+        <div class="rule-card">
+          <div class="rule-metric">💧 การใช้น้ำ</div>
+          <div class="rule-row"><span class="rule-label">🚨 Critical (vs benchmark)</span><div style="display:flex;align-items:center;gap:4px"><input class="rule-input" value="+60%"><span style="font-size:10px;color:var(--txt3)">SET</span></div></div>
+          <div class="rule-row"><span class="rule-label">⚠️ High (vs benchmark)</span><div style="display:flex;align-items:center;gap:4px"><input class="rule-input" value="+30%"><span style="font-size:10px;color:var(--txt3)">SET</span></div></div>
+          <div class="rule-row"><span class="rule-label">Max m³/พนักงาน/ปี</span><input class="rule-input" value="110"></div>
+          <div class="rule-row"><span class="rule-label">Enable alert</span><div class="rule-toggle"><div class="toggle on" onclick="toggleSwitch(this)"></div><span style="font-size:10px;color:var(--txt2)">เปิด</span></div></div>
+        </div>
+        <div class="rule-card">
+          <div class="rule-metric">♻️ ขยะ Reuse/Recycle</div>
+          <div class="rule-row"><span class="rule-label">⚠️ ต่ำกว่าเป้า (%)</span><input class="rule-input" value="20%"></div>
+          <div class="rule-row"><span class="rule-label">🚨 ต่ำมากกว่าเป้า (%)</span><input class="rule-input" value="10%"></div>
+          <div class="rule-row"><span class="rule-label">Target SET</span><input class="rule-input" value="30%"></div>
+          <div class="rule-row"><span class="rule-label">Enable alert</span><div class="rule-toggle"><div class="toggle on" onclick="toggleSwitch(this)"></div><span style="font-size:10px;color:var(--txt2)">เปิด</span></div></div>
+        </div>
+        <div class="rule-card">
+          <div class="rule-metric">🌡️ GHG Emissions</div>
+          <div class="rule-row"><span class="rule-label">🚨 Spike threshold</span><div style="display:flex;align-items:center;gap:4px"><input class="rule-input" value="+200%"><span style="font-size:10px;color:var(--txt3)">vs avg</span></div></div>
+          <div class="rule-row"><span class="rule-label">⚠️ Data deviation</span><input class="rule-input" value="20%"></div>
+          <div class="rule-row"><span class="rule-label">Emission factor check</span><div class="rule-toggle"><div class="toggle on" onclick="toggleSwitch(this)"></div><span style="font-size:10px;color:var(--txt2)">เปิด</span></div></div>
+          <div class="rule-row"><span class="rule-label">Enable alert</span><div class="rule-toggle"><div class="toggle on" onclick="toggleSwitch(this)"></div><span style="font-size:10px;color:var(--txt2)">เปิด</span></div></div>
+        </div>
+        <div class="rule-card">
+          <div class="rule-metric">📋 Certification / Compliance</div>
+          <div class="rule-row"><span class="rule-label">⚠️ แจ้งก่อนหมดอายุ</span><div style="display:flex;align-items:center;gap:4px"><input class="rule-input" value="60"><span style="font-size:10px;color:var(--txt3)">วัน</span></div></div>
+          <div class="rule-row"><span class="rule-label">🚨 แจ้งด่วน</span><div style="display:flex;align-items:center;gap:4px"><input class="rule-input" value="14"><span style="font-size:10px;color:var(--txt3)">วัน</span></div></div>
+          <div class="rule-row"><span class="rule-label">TGO CFO Cert</span><div class="rule-toggle"><div class="toggle on" onclick="toggleSwitch(this)"></div><span style="font-size:10px;color:var(--txt2)">เปิด</span></div></div>
+          <div class="rule-row"><span class="rule-label">FTSE ESG Score drop</span><div class="rule-toggle"><div class="toggle" onclick="toggleSwitch(this)"></div><span style="font-size:10px;color:var(--txt3)">ปิด</span></div></div>
+        </div>
+        <div class="rule-card">
+          <div class="rule-metric">📧 การแจ้งเตือน</div>
+          <div class="rule-row"><span class="rule-label">Email Critical</span><div class="rule-toggle"><div class="toggle on" onclick="toggleSwitch(this)"></div><span style="font-size:10px;color:var(--txt2)">เปิด</span></div></div>
+          <div class="rule-row"><span class="rule-label">Email High</span><div class="rule-toggle"><div class="toggle on" onclick="toggleSwitch(this)"></div><span style="font-size:10px;color:var(--txt2)">เปิด</span></div></div>
+          <div class="rule-row"><span class="rule-label">LINE Notify Critical</span><div class="rule-toggle"><div class="toggle on" onclick="toggleSwitch(this)"></div><span style="font-size:10px;color:var(--txt2)">เปิด</span></div></div>
+          <div class="rule-row"><span class="rule-label">Daily Digest Email</span><div class="rule-toggle"><div class="toggle" onclick="toggleSwitch(this)"></div><span style="font-size:10px;color:var(--txt3)">ปิด</span></div></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- body -->
+</div><!-- main -->
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+// ── Expand/collapse detail ────────────────────────────────────
+function expand(btn) {
+  const card = btn.closest('.alert-card');
+  const exp = card.querySelector('.ac-expanded');
+  const isOpen = exp.classList.contains('open');
+  exp.classList.toggle('open');
+  btn.textContent = isOpen ? '📋 ดูรายละเอียด' : '🔼 ซ่อนรายละเอียด';
+}
+
+// ── Resolve alert ─────────────────────────────────────────────
+function resolve(btn) {
+  const card = btn.closest('.alert-card');
+  card.classList.add('resolved');
+  card.querySelector('.ac-sev').className = 'ac-sev sev-resolved';
+  card.querySelector('.ac-sev').textContent = 'แก้ไขแล้ว';
+  card.querySelector('.ac-head .ac-title').style.textDecoration = 'line-through';
+  btn.textContent = '✓ แก้ไขแล้ว';
+  btn.disabled = true;
+  btn.style.opacity = '.4';
+  showToast('✅', 'แก้ไขแล้ว', 'บันทึก action และ update status เรียบร้อยค่ะ', 'grn');
+  updateCounters();
+}
+
+// ── Assign ────────────────────────────────────────────────────
+function assign(btn) {
+  const names = ['Pie (CTO)', 'Kiki (COO)', 'Risa (CSO)', 'Time (Legal)', 'Fang (CFO)'];
+  const name = names[Math.floor(Math.random() * names.length)];
+  btn.textContent = `👤 ${name}`;
+  btn.style.color = 'var(--teal2)';
+  showToast('👤', 'มอบหมายงานแล้ว', `ส่งให้ ${name} ตรวจสอบค่ะ`, 'teal');
+}
+
+// ── Filter ────────────────────────────────────────────────────
+function filter(type, el) {
+  if (el) {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('on'));
+    el.classList.add('on');
+  }
+  const cards = document.querySelectorAll('.alert-card');
+  cards.forEach(c => {
+    if (type === 'all') { c.style.display = c.dataset.sev === 'resolved' ? 'none' : 'block'; }
+    else if (type === 'resolved') { c.style.display = c.dataset.sev === 'resolved' ? 'block' : 'none'; }
+    else if (['critical','high','medium','low'].includes(type)) { c.style.display = c.dataset.sev === type ? 'block' : 'none'; }
+    else { c.style.display = c.dataset.type === type ? 'block' : 'none'; }
+  });
+}
+
+// ── Search ────────────────────────────────────────────────────
+function searchAlerts(q) {
+  const cards = document.querySelectorAll('.alert-card');
+  const lq = q.toLowerCase();
+  cards.forEach(c => {
+    const text = c.textContent.toLowerCase();
+    c.style.display = text.includes(lq) ? 'block' : 'none';
+  });
+}
+
+// ── Mark all read ─────────────────────────────────────────────
+function markAllRead() {
+  showToast('✉️', 'อ่านทั้งหมดแล้ว', 'ทำเครื่องหมายอ่านแล้ว 7 รายการ', 'teal');
+  document.querySelector('.sb-badge')?.remove();
+}
+
+// ── Show rules panel ──────────────────────────────────────────
+function showRules() {
+  const panel = document.getElementById('rules-panel');
+  const isHidden = panel.style.display === 'none';
+  panel.style.display = isHidden ? 'block' : 'none';
+  panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ── Run check ─────────────────────────────────────────────────
+function runCheck() {
+  showToast('🔄', 'Running anomaly detection...', 'ตรวจสอบข้อมูลทั้งหมด กรุณารอสักครู่', 'teal');
+  setTimeout(() => showToast('✅', 'Check เสร็จสิ้น', 'พบ 7 alerts · ไม่พบ issues ใหม่', 'grn'), 2000);
+}
+
+// ── Save rules ────────────────────────────────────────────────
+function saveRules() {
+  showToast('💾', 'บันทึก Alert Rules แล้ว', '18 rules active · จะมีผลใน check รอบถัดไป', 'teal');
+}
+
+// ── Toggle switch ─────────────────────────────────────────────
+function toggleSwitch(el) {
+  el.classList.toggle('on');
+  const label = el.nextSibling;
+  if (label) {
+    const isOn = el.classList.contains('on');
+    label.textContent = isOn ? 'เปิด' : 'ปิด';
+    label.style.color = isOn ? 'var(--txt2)' : 'var(--txt3)';
+  }
+}
+
+// ── Update counters ───────────────────────────────────────────
+function updateCounters() {
+  // just visual feedback
+}
+
+// ── Toast ─────────────────────────────────────────────────────
+function showToast(icon, title, msg, type = 'teal') {
+  const container = document.getElementById('toast-container');
+  const div = document.createElement('div');
+  div.className = `toast-item ${type}`;
+  div.innerHTML = `
+    <div class="toast-icon">${icon}</div>
+    <div><div class="toast-title">${title}</div><div class="toast-msg">${msg}</div></div>
+    <div class="toast-close" onclick="this.parentElement.remove()">✕</div>`;
+  container.appendChild(div);
+  setTimeout(() => div.remove(), 4000);
+}
+
+// ── Auto-demo toast on load ───────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => showToast('🚨', 'Critical Alert ใหม่', 'GHG Scope 1 สูงผิดปกติ +312% ที่แผนก Operations', 'red'), 800);
+  setTimeout(() => showToast('⚠️', 'High Alert', 'ข้อมูลพลังงาน ICU ขาดหาย 23 วัน', 'amb'), 2000);
+});
+</script>
+
+</body>
+</html>
